@@ -1,0 +1,297 @@
+<html>
+        <head>
+            <style>
+                body { margin: 0; overflow: hidden; }
+                canvas { width: 100%; height: 100%; }
+            </style>
+            <script type="importmap">
+                { "imports": {
+                    "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+                    "csg/": "https://cdn.jsdelivr.net/gh/looeee/threejs-csg@main/src/CSG/"
+
+                } }
+            </script>
+        </head>
+        <body>
+            <script type="module">
+            
+                import * as THREE from "three";
+                import {CSG} from "csg/CSG.js";	
+                
+                var renderer = new THREE.WebGLRenderer({antialias:true});
+                renderer.setSize( window.innerWidth, window.innerHeight );
+                renderer.setAnimationLoop( drawFrame );
+                document.body.appendChild( renderer.domElement );
+
+                renderer.shadowMap.enabled = true;
+                renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+                var scene = new THREE.Scene();
+                scene.background = new THREE.Color( 'skyblue' );
+                
+                var aspect = window.innerWidth/window.innerHeight;
+                var camera = new THREE.PerspectiveCamera( 30, aspect );
+                camera.position.set( 0, 60, 400 );
+                camera.lookAt( new THREE.Vector3( 0, -10, 0 ) );
+
+                var light1 = new THREE.PointLight( 'white', 15000 );
+                light1.position.set( 0, 100, 0 );
+                light1.castShadow = false;
+                scene.add( light1 );
+
+                var light2 = new THREE.PointLight( 'white', 15000 );
+                light2.position.set( 100, 100, 0 );
+                light2.castShadow = true;
+                scene.add( light2 );
+
+
+                function bottleCreate() {
+                    const glassMaterial = new THREE.MeshPhysicalMaterial({
+                        color: '#1f5f1f',
+                        roughness: 0.08,
+                        metalness: 0.0,
+                        transmission: 0.9,
+                        thickness: 2.5,
+                        ior: 1.5,
+                        attenuationColor: '#1f5f1f',
+                        attenuationDistance: 35,
+                        clearcoat: 0.6,
+                        clearcoatRoughness: 0.15,
+                        transparent: true,
+                        opacity: 0.95
+                    });
+
+                    var outerBody = new THREE.CylinderGeometry(10, 10, 50, 32);
+                    var outerBodyMesh = new THREE.Mesh(outerBody, glassMaterial);
+                    outerBodyMesh.position.set(0, -5, 0);
+
+                    var innerBody = new THREE.CylinderGeometry(7, 7, 50, 32);
+                    var innerBodyMesh = new THREE.Mesh(innerBody, glassMaterial);
+                    innerBodyMesh.position.set(0, -5, 0);
+
+                    var body1 = new CSG();
+                    body1.subtract([outerBodyMesh, innerBodyMesh]);
+                    var firstMesh = body1.toMesh();
+
+                    var cylinder6 = new THREE.CylinderGeometry(3, 10, 7, 32);
+                    var mesh4 = new THREE.Mesh(cylinder6, glassMaterial);
+                    mesh4.position.set(0, 23.5, 0);
+                    
+                    var cylinder7 = new THREE.CylinderGeometry(2, 7, 7, 32);
+                    var mesh5 = new THREE.Mesh(cylinder7, glassMaterial);
+                    mesh5.position.set(0, 23.5, 0);
+
+                    var body3 = new CSG();
+                    body3.subtract([mesh4, mesh5]);
+                    var secondMesh = body3.toMesh();
+
+                    var cylinder4 = new THREE.CylinderGeometry(3, 3, 15, 32);
+                    var mesh6 = new THREE.Mesh(cylinder4, glassMaterial);
+                    mesh6.position.set(0, 32.5, 0);
+
+                    var cylinder5 = new THREE.CylinderGeometry(2, 2, 20, 32);
+                    var mesh7 = new THREE.Mesh(cylinder5, glassMaterial);
+                    mesh7.position.set(0, 32.5, 0);
+
+                    var body4 = new CSG();
+                    body4.subtract([mesh6, mesh7]);
+                    var thirdMesh = body4.toMesh();
+
+                    var body5 = new CSG();
+                    body5.union([firstMesh, secondMesh, thirdMesh]);
+                    var fourthMesh = body5.toMesh();
+
+                    var torrus1 = new THREE.TorusGeometry(3, 0.75, 16, 100);
+                    var mesh8 = new THREE.Mesh(torrus1, glassMaterial);
+                    mesh8.rotation.x = Math.PI / 2;
+                    mesh8.position.set(0, 40, 0);
+
+                    var bottom = new THREE.CylinderGeometry(10, 10, 3, 32);
+                    var mesh9 = new THREE.Mesh(bottom, glassMaterial);
+                    mesh9.position.set(0, -30, 0);
+
+                    var body6 = new CSG();
+                    body6.union([fourthMesh, mesh8]);
+                    var fifthMesh = body6.toMesh();
+                    
+                    var finalBody = new CSG();
+                    finalBody.union([fifthMesh, mesh9]);
+                    var mystery = finalBody.toMesh();
+
+                    return mystery;
+                }
+
+                var bottle1= bottleCreate();
+                bottle1.rotation.z = -Math.PI / 4;
+                bottle1.position.set(-60, -65, 0);
+                scene.add( bottle1 );
+
+                function createPendulumBall(black, crystal)
+                {
+                    const pivot = new THREE.Group();
+                    const arm = new THREE.Group();
+                    pivot.add(arm);
+
+                    const len = 36;
+
+                    const wire = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.25, 0.25, len),
+                        black
+                    );
+                    wire.position.set(0, -len/2, 0);
+                    arm.add(wire);
+
+                    const ball = new THREE.Mesh(
+                        new THREE.IcosahedronGeometry( 6, 2 ),
+                        crystal
+                    );
+                    ball.position.set(0, -len, 0);
+                    arm.add(ball);
+
+                    return { pivot, arm, ball };
+                }
+
+                var cork = new THREE.Mesh(
+                    new THREE.CylinderGeometry(3, 2.5, 6, 32),
+                    new THREE.MeshStandardMaterial({
+                        color: '#c49a6c',
+                        roughness: 0.9,
+                        metalness: 0.0
+                    })
+                );
+                cork.rotation.z = -Math.PI / 4;
+                cork.position.set(-30, -35, 0);
+                scene.add(cork);
+
+                var corkState = "loaded";
+                var corkVelocity = new THREE.Vector3(0,0,0);
+
+
+                function floorAndCeiling( black, gold, silver )
+                {
+                    var cradle = new THREE.Group();
+                    
+                    var obj = new THREE.Mesh( new THREE.BoxGeometry( 30, 5, 50 ), black );
+                    obj.position.set( 50, 55, 0 );
+                    cradle.add( obj );
+
+                    obj = new THREE.Mesh(
+                        new THREE.BoxGeometry(500, 5, 500),
+                        new THREE.MeshPhongMaterial({color: '#C89B09'})
+                    );
+                    obj.position.set(0, -110, 0);
+                    cradle.add( obj );
+                    
+                    return cradle;
+                }
+
+                var statics = floorAndCeiling(
+                    new THREE.MeshPhongMaterial( {color: 'black', shininess: 50,specular: 'white'} ),
+                    new THREE.MeshPhongMaterial( {color: 'goldenrod', shininess: 50,specular: 'white'} ),
+                    new THREE.MeshPhongMaterial( {color: 'gray', shininess: 150,specular: 'white'} )
+                );
+                scene.add( statics );
+
+                var balls = [];
+                var pivots = [];
+                var arms   = [];
+                var n = 1;
+
+                for (let i = 0; i < n; i++) {
+                    const {pivot, arm, ball} = createPendulumBall(
+                        new THREE.MeshPhongMaterial({color:'black'}),
+                        new THREE.MeshPhongMaterial({color:'lightblue', opacity:0.1, wireframe: true})
+                    );
+
+                    pivot.position.set(22*(i-(n-1)/2)+50, 55, 0);
+                    scene.add(pivot);
+
+                    pivots[i] = pivot;
+                    arms[i] = arm;
+                    balls[i] = ball;
+                }
+
+                var angles = new Array(n).fill(0);
+                var angVel  = new Array(n).fill(0);
+                var restitution = 0.3;
+
+                function drawFrame( t )
+                {
+                    t = t/1000;
+
+                    var angle = Math.sin(3*t);
+
+                    if (corkState === "loaded") {
+                        if (t > 4) {
+                            corkState = "flying";
+                            corkVelocity.set(16, 17, 0);
+                        }
+                    }
+                    else if (corkState === "flying") {
+
+                        cork.position.addScaledVector(corkVelocity, 0.1);
+                        corkVelocity.y -= 0.3;
+
+                        const ballWorldPos = new THREE.Vector3();
+                        balls[0].getWorldPosition(ballWorldPos);
+
+
+                        if (cork.position.distanceTo(ballWorldPos) < 15) {
+                            corkState = "falling";
+
+                            angVel[0] = -0.02;
+
+                            corkVelocity.set(-3, 2, 0);
+                        }
+                    }
+                    else if (corkState === "falling") {
+                        cork.position.addScaledVector(corkVelocity, 0.1);
+                        corkVelocity.y -= 0.25;
+
+                        if (cork.position.y < -105) {
+                            cork.position.y = -105;
+
+                            corkVelocity.set(1.5, 0, 0); 
+                            cork.rotation.x = Math.PI/2;
+                            cork.rotation.z = 0;
+
+                            corkState = "rolling";
+                        }
+                    }
+                    else if (corkState === "rolling") {
+                    cork.position.addScaledVector(corkVelocity, 0.1);
+
+                    cork.rotation.z += corkVelocity.x * 0.05;
+
+                    corkVelocity.multiplyScalar(0.95);
+
+                    if (corkVelocity.length() < 0.01) {
+                        corkVelocity.set(0,0,0);
+                    }
+                }
+
+                    for (let i = 0; i < n; i++) {
+
+                        angVel[i] += - angles[i] * 0.01; 
+                        angVel[i] *= 0.99;
+                        angles[i] += angVel[i];
+
+                        arms[i].rotation.z = angles[i];
+
+                        if (i < n-1) {
+                            if (Math.abs(angles[i]) < 0.005 && Math.abs(angVel[i]) > 0.15) {
+                                angVel[i+1] = -angVel[i] * restitution;
+                            }
+                        }
+                        if (Math.abs(angVel[i]) < 0.01 && Math.abs(angles[i]) < 0.01) {
+                            angVel[i] = 0;
+                            angles[i] = 0;
+                        }
+                    }
+
+                    renderer.render( scene, camera );
+                }
+
+            </script>
+        </body>
+    </html>
